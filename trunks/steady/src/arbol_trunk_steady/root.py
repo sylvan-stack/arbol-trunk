@@ -84,7 +84,7 @@ class Installation:
 def installation(home: Path) -> Installation:
     target = installed_database(home)
     runtime = runtime_folder(home)
-    bin_dir = home / ".local/bin"
+    bin_dir = installation_root(home) / "bin"
     if target.socket:
         runtime = Path(os.environ.get("ARBOL_EXCHANGE_RUNTIME_DIR", runtime))
         bin_dir = Path(os.environ.get("ARBOL_EXCHANGE_BIN_DIR", bin_dir))

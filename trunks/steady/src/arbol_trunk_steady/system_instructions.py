@@ -1,0 +1,59 @@
+"""Optional Arbol instructions selected in the local flag profile (STE-0.37)."""
+
+import json
+import re
+from pathlib import Path
+
+from installation_paths import installation_root
+
+GROUP = "agent_policy__system_instructions"
+INSTRUCTIONS = {
+    f"{GROUP}__require_validation_summary": (
+        "When you change code, summarize the checks you ran, their outcomes, "
+        "and any relevant checks still pending in your final response."
+    ),
+    f"{GROUP}__state_assumptions": (
+        "When you proceed on a consequential assumption, state it in your final response "
+        "so the user can verify it."
+    ),
+    f"{GROUP}__require_dependency_approval": (
+        "Get the user's approval before adding a new runtime dependency. If approval is still "
+        "needed, name the dependency, explain why it is needed, and wait for approval before adding it."
+    ),
+    f"{GROUP}__require_migration_rollback": (
+        "Before applying a schema or data migration, describe how to restore the previous schema "
+        "and affected data if the migration fails. Identify anything that cannot be recovered."
+    ),
+}
+FLAG_KEY = re.compile(r"[a-z][a-zA-Z0-9_-]{0,63}")
+
+
+def flag_values(home: Path) -> dict[str, bool]:
+    path = installation_root(home) / "appconfig" / "Arbol:Local:Features.json"
+    try:
+        profile = json.loads(path.read_bytes())
+    except (OSError, ValueError, RecursionError):
+        return {}
+    if not isinstance(profile, dict) or any(
+        not FLAG_KEY.fullmatch(key)
+        or not isinstance(entry, dict)
+        or type(entry.get("enabled")) is not bool
+        for key, entry in profile.items()
+    ):
+        return {}
+    return {key: entry["enabled"] for key, entry in profile.items()}
+
+
+def assemble(home: Path, glossary: str | None) -> str | None:
+    flags = flag_values(home)
+    group_override = flags.get(f"{GROUP}__group_override")
+    enabled = [
+        instruction for key, instruction in INSTRUCTIONS.items()
+        if (group_override if group_override is not None else flags.get(key, False))
+    ]
+    if not enabled:
+        return glossary
+    sections = ["## System Instructions", *enabled]
+    if glossary:
+        sections.append(glossary)
+    return "\n\n".join(sections)

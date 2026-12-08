@@ -37,7 +37,7 @@ INSTRUCTIONS = {
         "and affected data if the migration fails. Identify anything that cannot be recovered."
     ),
 }
-PLANNING_INSTRUCTIONS = {
+WORKFLOW_INSTRUCTIONS = {
     f"{GROUP}__require_specified_behavior": (
         "When planning a Saga, Arc, Beat, or implementation step, check that the specification "
         "covers the requested behavior. Pause planning that behavior where the specification "
@@ -54,6 +54,9 @@ PLANNING_INSTRUCTIONS = {
     f"{GROUP}__separate_extra_work": (
         "Propose extra testing, review, or qualification as a separate Saga at the lowest priority. "
         "Keep it out of delivery orders and dependencies so delivery can proceed."
+    ),
+    f"{GROUP}__require_delegation_request": (
+        "Start parallel agent work only when the owner requested it or an applicable instruction authorizes delegation."
     ),
 }
 FLAG_KEY = re.compile(r"[a-z][a-zA-Z0-9_-]{0,63}")
@@ -78,10 +81,10 @@ def flag_values(home: Path) -> dict[str, bool]:
 def assemble(home: Path, glossary: str | None = None) -> str | None:
     flags = flag_values(home)
     group_override = flags.get(f"{GROUP}__group_override")
-    # Planning guidance applied before these switches were introduced.
+    # Workflow guidance applied before these switches were introduced.
     enabled = [
         instruction
-        for fallback, instructions in ((False, INSTRUCTIONS), (True, PLANNING_INSTRUCTIONS))
+        for fallback, instructions in ((False, INSTRUCTIONS), (True, WORKFLOW_INSTRUCTIONS))
         for key, instruction in instructions.items()
         if (group_override if group_override is not None else flags.get(key, fallback))
     ]

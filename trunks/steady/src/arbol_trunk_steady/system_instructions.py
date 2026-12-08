@@ -20,6 +20,18 @@ INSTRUCTIONS = {
         "Get the user's approval before adding a new runtime dependency. If approval is still "
         "needed, name the dependency, explain why it is needed, and wait for approval before adding it."
     ),
+    f"{GROUP}__limit_edit_scope": (
+        "Keep edits within the requested scope. Leave unrelated cleanup, refactoring, and "
+        "formatting for separate work."
+    ),
+    f"{GROUP}__require_fix_evidence": (
+        "Before declaring a bug fixed, give evidence from its normal entry point. If verification "
+        "is unavailable or outside the authorized scope, identify what remains unverified."
+    ),
+    f"{GROUP}__cite_sources_for_findings": (
+        "In research and reviews, cite the file and line or document section that supports each "
+        "substantive finding."
+    ),
     f"{GROUP}__require_migration_rollback": (
         "Before applying a schema or data migration, describe how to restore the previous schema "
         "and affected data if the migration fails. Identify anything that cannot be recovered."

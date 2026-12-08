@@ -7,6 +7,7 @@ from pathlib import Path
 from installation_paths import installation_root
 
 GROUP = "agent_policy__system_instructions"
+GIT_IDENTITY_GROUP = "agent_policy__git_identity"
 INSTRUCTIONS = {
     f"{GROUP}__require_validation_summary": (
         "When you change code, summarize the checks you ran, their outcomes, "
@@ -59,6 +60,20 @@ WORKFLOW_INSTRUCTIONS = {
         "Start parallel agent work only when the owner requested it or an applicable instruction authorizes delegation."
     ),
 }
+GIT_IDENTITY_INSTRUCTIONS = {
+    f"{GIT_IDENTITY_GROUP}__require_owner_identity": (
+        "Use the configured Git identity for the author and committer. If Git has no identity, ask the owner before committing."
+    ),
+    f"{GIT_IDENTITY_GROUP}__disallow_commit_attribution": (
+        "Keep agent or tool credit out of commit messages and trailers, including co-authorship and generated-by lines."
+    ),
+    f"{GIT_IDENTITY_GROUP}__disallow_pr_attribution": (
+        "Keep agent or tool credit and session links out of pull request titles and descriptions."
+    ),
+    f"{GIT_IDENTITY_GROUP}__require_history_rewrite_request": (
+        "Rewrite existing commit history to change an identity or attribution only when the owner requests that change."
+    ),
+}
 FLAG_KEY = re.compile(r"[a-z][a-zA-Z0-9_-]{0,63}")
 
 
@@ -80,13 +95,16 @@ def flag_values(home: Path) -> dict[str, bool]:
 
 def assemble(home: Path, glossary: str | None = None) -> str | None:
     flags = flag_values(home)
-    group_override = flags.get(f"{GROUP}__group_override")
-    # Workflow guidance applied before these switches were introduced.
+    # Workflow and Git guidance applied before these switches were introduced.
     enabled = [
         instruction
-        for fallback, instructions in ((False, INSTRUCTIONS), (True, WORKFLOW_INSTRUCTIONS))
+        for group, fallback, instructions in (
+            (GROUP, False, INSTRUCTIONS),
+            (GROUP, True, WORKFLOW_INSTRUCTIONS),
+            (GIT_IDENTITY_GROUP, True, GIT_IDENTITY_INSTRUCTIONS),
+        )
         for key, instruction in instructions.items()
-        if (group_override if group_override is not None else flags.get(key, fallback))
+        if flags.get(f"{group}__group_override", flags.get(key, fallback))
     ]
     instructions = "\n\n".join(["## System Instructions", *enabled]) if enabled else None
     return with_glossary(instructions, glossary)

@@ -157,7 +157,7 @@ async def execution(prepared: Prepared, exchange: Exchange, events: EventsFile, 
                               route=prepared.handed.route, working_folder=prepared.handed.working_folder,
                               history=exchange.history, message=exchange.message,
                               cue_context=data.cue_context if accepts_cue_context else None,
-                              system_prompt=data.system_prompt)
+                              system_prompt=data.system_prompt if accepts_cue_context else data.instructions)
         request_file = write_request(folder.path, request)
         if any(line.kind == "stop" for line in control.read()):
             return cancelled()

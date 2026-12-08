@@ -37,6 +37,25 @@ INSTRUCTIONS = {
         "and affected data if the migration fails. Identify anything that cannot be recovered."
     ),
 }
+PLANNING_INSTRUCTIONS = {
+    f"{GROUP}__require_specified_behavior": (
+        "When planning a Saga, Arc, Beat, or implementation step, check that the specification "
+        "covers the requested behavior. Pause planning that behavior where the specification "
+        "has a gap. Ask the owner to resolve it and record the decision in the specification before resuming."
+    ),
+    f"{GROUP}__check_owner_goal_conflicts": (
+        "If proposed work conflicts with an active Owner Goal, cite its ID and ask the owner "
+        "to resolve the conflict before proceeding with the affected work."
+    ),
+    f"{GROUP}__limit_delivery_scope": (
+        "Keep delivery Sagas, Arcs, and Beats within the agreed implementation and the work "
+        "needed to produce its deliverable, including the Build."
+    ),
+    f"{GROUP}__separate_extra_work": (
+        "Propose extra testing, review, or qualification as a separate Saga at the lowest priority. "
+        "Keep it out of delivery orders and dependencies so delivery can proceed."
+    ),
+}
 FLAG_KEY = re.compile(r"[a-z][a-zA-Z0-9_-]{0,63}")
 
 
@@ -56,16 +75,21 @@ def flag_values(home: Path) -> dict[str, bool]:
     return {key: entry["enabled"] for key, entry in profile.items()}
 
 
-def assemble(home: Path, glossary: str | None) -> str | None:
+def assemble(home: Path, glossary: str | None = None) -> str | None:
     flags = flag_values(home)
     group_override = flags.get(f"{GROUP}__group_override")
+    # Planning guidance applied before these switches were introduced.
     enabled = [
-        instruction for key, instruction in INSTRUCTIONS.items()
-        if (group_override if group_override is not None else flags.get(key, False))
+        instruction
+        for fallback, instructions in ((False, INSTRUCTIONS), (True, PLANNING_INSTRUCTIONS))
+        for key, instruction in instructions.items()
+        if (group_override if group_override is not None else flags.get(key, fallback))
     ]
-    if not enabled:
-        return glossary
-    sections = ["## System Instructions", *enabled]
-    if glossary:
-        sections.append(glossary)
-    return "\n\n".join(sections)
+    instructions = "\n\n".join(["## System Instructions", *enabled]) if enabled else None
+    return with_glossary(instructions, glossary)
+
+
+def with_glossary(instructions: str | None, glossary: str | None) -> str | None:
+    if instructions and glossary:
+        return f"{instructions}\n\n{glossary}"
+    return instructions or glossary

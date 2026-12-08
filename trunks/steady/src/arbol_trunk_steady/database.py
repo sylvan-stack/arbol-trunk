@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 import psycopg
+from installation_paths import migration_manifest
 from psycopg import errors as sqlstate
 from psycopg.conninfo import make_conninfo
 from psycopg.types.json import Jsonb
@@ -174,8 +175,11 @@ def release_history(path: Path) -> tuple[LedgerRow, ...]:
         identities: set[str] = set()
         filenames: set[str] = set()
         for number, entry in enumerate(entries, 1):
-            if not isinstance(entry, dict) or set(entry) != {
+            if not isinstance(entry, dict) or set(entry) - {"deletes"} != {
                     "revision", "predecessor", "id", "file", "sha256", "compatibility_version"}:
+                raise ValueError
+            deletes = entry.get("deletes")
+            if deletes is not None and (not isinstance(deletes, str) or not deletes.strip() or "\0" in deletes):
                 raise ValueError
             revision, predecessor = entry["revision"], entry["predecessor"]
             name, digest, version = entry["id"], entry["sha256"], entry["compatibility_version"]
@@ -257,7 +261,7 @@ def installed_postgres(context: Installation, security: str, compatibility: Comp
                          passfile=os.devnull, sslmode="disable", gssencmode="disable", target_session_attrs="any",
                          client_encoding="UTF8", connect_timeout=int(CALL_SECONDS), application_name=NAME,
                          options=f"-csearch_path=public -cstatement_timeout={int(CALL_SECONDS * 1000)}")
-    manifest = context.bin_dir / ".arbol-builds/schema/migrations.toml"
+    manifest = migration_manifest(context.home, context.bin_dir)
     return postgres(info, guard=SchemaGuard(target.name, release_history(manifest), compatibility), lease=lease)
 
 

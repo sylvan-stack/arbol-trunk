@@ -11,3 +11,10 @@ def installation_root(home: Path | None = None) -> Path:
 
 def runtime_folder(home: Path | None = None) -> Path:
     return installation_root(home) / "runtime"
+
+
+def migration_manifest(home: Path, bin_dir: Path) -> Path:
+    """The schema reader installed alongside the build CLI, including custom isolated installations."""
+    root = installation_root(home)
+    library = root / "tools/arbol-builds" if bin_dir == root / "bin" else bin_dir / ".arbol-builds"
+    return library / "schema/migrations.toml"

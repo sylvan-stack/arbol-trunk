@@ -13,8 +13,7 @@ def runtime_folder(home: Path | None = None) -> Path:
     return installation_root(home) / "runtime"
 
 
-def migration_manifest(home: Path, bin_dir: Path) -> Path:
-    """The schema reader installed alongside the build CLI, including custom isolated installations."""
-    root = installation_root(home)
-    library = root / "tools/arbol-builds" if bin_dir == root / "bin" else bin_dir / ".arbol-builds"
-    return library / "schema/migrations.toml"
+def migration_manifest(bin_dir: Path) -> Path:
+    """The migration list of the installed Backend. The command `arbol` in the commands folder is a link to the
+    entry of the Backend's Installed Build, and that Build keeps the list in its `database` folder."""
+    return (bin_dir / "arbol").resolve().parents[1] / "database/migrations.toml"

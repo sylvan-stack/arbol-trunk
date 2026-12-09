@@ -1,6 +1,9 @@
 #!/bin/sh
-trunk_bin=${0%/*}
-[ "$trunk_bin" != "$0" ] || trunk_bin=.
+# ~/.arbol/bin/arbol-trunk-trivial is a link to this file in the Installed Build.
+trunk_entry=$0
+[ ! -L "$trunk_entry" ] || trunk_entry=$(readlink "$trunk_entry")
+trunk_bin=${trunk_entry%/*}
+[ "$trunk_bin" != "$trunk_entry" ] || trunk_bin=.
 trunk_dir=$(CDPATH= cd -- "$trunk_bin/.." && pwd -P) || exit 1
 if [ -x "$trunk_dir/runtime/python/bin/python3.14" ]; then
     exec "$trunk_dir/runtime/python/bin/python3.14" -I -B "$trunk_dir/bin/entry.py" "$@"

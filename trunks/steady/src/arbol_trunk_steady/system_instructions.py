@@ -65,6 +65,15 @@ WORKFLOW_INSTRUCTIONS = {
         "and discard temporary test source after diagnosis."
     ),
     f"{GROUP}__exclude_integration_and_mocks": "Keep integration tests and mocks outside implementation Beats.",
+    f"{GROUP}__require_verification_scope": (
+        "Ask the owner for explicit scope before running behavioral verification outside the promotion unit selection."
+    ),
+    f"{GROUP}__require_mid_tier_scope": (
+        "Run mid-tier tests only when the owner explicitly requests that tier, even if other verification is in scope."
+    ),
+    f"{GROUP}__require_rerun_approval": (
+        "Get fresh approval before repeating a test run when the component requires per-run consent."
+    ),
 }
 GIT_IDENTITY_INSTRUCTIONS = {
     f"{GIT_IDENTITY_GROUP}__require_owner_identity": (

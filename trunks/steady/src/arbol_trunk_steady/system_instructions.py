@@ -88,6 +88,29 @@ WORKFLOW_INSTRUCTIONS = {
         "/colab or $colab starts an exchange or showup. "
         "/learn or $learn starts learn mode for the whole session until the owner ends it."
     ),
+    f"{GROUP}__require_corpus_placement": (
+        "Resolve the repository's artifact root before writing authored documents. "
+        "Place them in that corpus and follow the destination's authoring conventions."
+    ),
+    f"{GROUP}__exclude_runtime_output": (
+        "Keep temporary output, packages, caches, and raw runtime evidence outside the authored corpus. "
+        "Record the relevant location and source revision in authored reports."
+    ),
+    f"{GROUP}__require_valid_source_refs": (
+        "Use supported, root-qualified Source Refs for authored claims that depend on a source. "
+        "Verify that each ref resolves to the supporting file, section, or symbol in an enabled repository."
+    ),
+    f"{GROUP}__require_ingest_approval": (
+        "Get the owner's authorization for the repository and scope of a Mycel ingest before running it."
+    ),
+    f"{GROUP}__require_embedding_approval": (
+        "Get the owner's authorization for the Mycel embedding pass and its scope separately from ingest approval. "
+        "This applies when embedding is requested through ingest as well."
+    ),
+    f"{GROUP}__require_pin_evidence": (
+        "Review actual conformance and record evidence for the source and dependant revisions before "
+        "changing a provenance pin or confirming a claim."
+    ),
 }
 GIT_IDENTITY_INSTRUCTIONS = {
     f"{GIT_IDENTITY_GROUP}__require_owner_identity": (

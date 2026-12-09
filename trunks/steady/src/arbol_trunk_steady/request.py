@@ -25,8 +25,8 @@ def run_request(*, exchange: str, chat: str, driver: str, route: dict[str, str],
         request["arbolChat"] = True
     if cue_context is not None:
         request["cueContext"] = cue_context
-    if system_prompt:
-        request["systemPrompt"] = system_prompt
+        if system_prompt:
+            request["systemPrompt"] = system_prompt
     request["tools"] = "all"
     return request
 

@@ -24,7 +24,6 @@ class ExchangeData:
     system_prompt: str | None = None
     glossary_terms: list[str] | None = None
     operational_artifacts: list[str] | None = None
-    instructions: str | None = None
 
 
 @dataclass
@@ -63,7 +62,6 @@ class PhaseDetails:
         self.private["intake"].values["systemPrompt"] = data.system_prompt
         self.public.cue_context = data.cue_context
         self.public.system_prompt = data.system_prompt
-        self.public.instructions = data.instructions
         self.record(privatePhase={"systemPrompt": data.system_prompt},
                     publicExchange={"cueContext": data.cue_context, "systemPrompt": data.system_prompt})
         findings = {}

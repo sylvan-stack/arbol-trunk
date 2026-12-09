@@ -10,7 +10,7 @@ from typing import Any
 
 from installation_paths import installation_root
 
-from . import chat_title, system_instructions
+from . import chat_title
 from .end import End
 from .phase_details import ExchangeData, PhaseDetails
 
@@ -72,8 +72,6 @@ async def intake(home: Path, folder: Path, message: str, earlier_messages: list[
     if needs_title:
         chat_title.launch(home, details)
     data = await prepare_cues(home, folder, message, earlier_messages, details)
-    data.instructions = system_instructions.assemble(home)
-    data.system_prompt = system_instructions.with_glossary(data.instructions, data.system_prompt)
     details.intake_output(data)
     return await planning(details, execute)
 

@@ -111,6 +111,19 @@ WORKFLOW_INSTRUCTIONS = {
         "Review actual conformance and record evidence for the source and dependant revisions before "
         "changing a provenance pin or confirming a claim."
     ),
+    f"{GROUP}__split_long_jobs": (
+        "Split work that may run past five minutes into the smallest practical steps the tool supports. "
+        "Run the steps in order."
+    ),
+    f"{GROUP}__record_long_job_owner": (
+        "Record commands that may run past five minutes with bgjob, including indivisible commands. "
+        "Use the owning Beat ID or the Outside Sagas prefix in the job name. "
+        "Use bgjob watch if a command already running turns out to be long."
+    ),
+    f"{GROUP}__limit_jobs_to_one_repo": (
+        "Scope each Mycel ingest or embedding invocation to one repository with --repo <name>, "
+        "regardless of the command's duration."
+    ),
 }
 GIT_IDENTITY_INSTRUCTIONS = {
     f"{GIT_IDENTITY_GROUP}__require_owner_identity": (

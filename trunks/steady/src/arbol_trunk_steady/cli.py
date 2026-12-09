@@ -21,12 +21,13 @@ from installation_paths import runtime_folder
 from . import chat_title
 from .accept import ACCEPTANCE_SECONDS, Repeated, find_prior
 from .admission import GENERATION_ENV, Admission
-from .build import BuildRecordError, build_info, build_location
+from .build import BuildRecordError, build_info
 from .command import UUID, handed, parse
 from .database import Connect, installed_postgres, preflight
 from .detach import lead_process_group
 from .errors import Refusal
 from .exchange_release import writer_version
+from .folder import EXCHANGE_FORMAT
 from .process import started_at
 from .root import SECURITY, installation, private_directory
 from .run import Output, run_exchange
@@ -61,10 +62,9 @@ async def start(args: list[str], *, home: Path, started: float, connector: Conne
         generation = os.environ.pop(GENERATION_ENV, None)
         with Admission(context.runtime).lease("normal", generation=generation) as lease:
             connect: Connect
-            if build != "0":
-                package, record = build_location(None)
-                if package is None or record is None or writer_version(lease, "arbol-trunk/steady", build, package) != 2:
-                    raise Refusal("no_fit", "The Steady Build is not authorized for Exchange format 2.")
+            if build != "0" and writer_version(lease, "arbol-trunk/steady") != EXCHANGE_FORMAT:
+                raise Refusal("no_fit", f"The Steady Build writes Exchange format {EXCHANGE_FORMAT}, "
+                                        "which this installation does not accept.")
             if connector is None:
                 connect = installed_postgres(context, security, compatibility, lease=lease)
                 deadline = started + ACCEPTANCE_SECONDS

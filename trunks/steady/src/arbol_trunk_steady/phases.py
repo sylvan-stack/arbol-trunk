@@ -8,7 +8,9 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
-from . import chat_title, system_instructions
+from installation_paths import installation_root
+
+from . import chat_title
 from .end import End
 from .phase_details import ExchangeData, PhaseDetails
 
@@ -22,7 +24,7 @@ def prepared_titles(value: object) -> list[str] | None:
 async def prepare_cues(home: Path, folder: Path, message: str, earlier_messages: list[str],
                        details: PhaseDetails) -> ExchangeData:
     """Use Forester's non-hook preparation, falling back to its plain-text interface on older Builds."""
-    command = [str(home / ".local/bin/forester"), "cues", "prepare", "--overflow-file", str(folder / "cues.md")]
+    command = [str(installation_root(home) / "bin/forester"), "cues", "prepare", "--overflow-file", str(folder / "cues.md")]
 
     async def prepare(arguments: list[str], payload: bytes, original: Any) -> subprocess.CompletedProcess[bytes]:
         cwd = os.getcwd()
@@ -70,7 +72,6 @@ async def intake(home: Path, folder: Path, message: str, earlier_messages: list[
     if needs_title:
         chat_title.launch(home, details)
     data = await prepare_cues(home, folder, message, earlier_messages, details)
-    data.system_prompt = system_instructions.assemble(home, data.system_prompt)
     details.intake_output(data)
     return await planning(details, execute)
 

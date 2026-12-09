@@ -6,8 +6,6 @@ import hashlib
 import json
 import os
 import re
-import stat
-from pathlib import Path
 from typing import Any
 
 from .admission import Lease, directory, private_file
@@ -15,7 +13,6 @@ from .errors import Refusal
 
 RECEIPT = "exchange-authorization.json"
 MAX_RECEIPT = 16384
-MUTABLE = {"build.log", "last-start", ".use.lock"}
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 
 
@@ -26,30 +23,6 @@ def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
             raise ValueError("Duplicate release field.")
         result[key] = value
     return result
-
-
-def payload_digest(folder: Path) -> str:
-    """Match the release recorder's installed payload tree digest."""
-    folder = folder.resolve(strict=True)
-    result: dict[str, object] = {}
-    for path in sorted(folder.rglob("*")):
-        name = path.relative_to(folder).as_posix()
-        if name in MUTABLE:
-            continue
-        info = path.lstat()
-        if stat.S_ISLNK(info.st_mode):
-            link = os.readlink(path)
-            if Path(link).is_absolute() or not path.resolve(strict=True).is_relative_to(folder):
-                raise ValueError("Payload symlink leaves its Build.")
-            result[name] = {"link": link}
-        elif stat.S_ISREG(info.st_mode):
-            with path.open("rb") as stream:
-                checksum = hashlib.file_digest(stream, "sha256").hexdigest()
-            result[name] = {"sha256": checksum, "executable": info.st_mode & 0o111}
-        elif not stat.S_ISDIR(info.st_mode):
-            raise ValueError("Payload contains a special file.")
-    raw = (json.dumps(result, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
-    return hashlib.sha256(raw).hexdigest()
 
 
 def canonical(value: object) -> bytes:
@@ -137,8 +110,9 @@ def verify_authorization(folder: int, commitment: str, release: str) -> dict[str
     return checked(value, release)
 
 
-def writer_version(lease: Lease, component: str, build: str, payload: Path) -> int:
-    """Check the exact successor Build and payload under its active admission lease."""
+def writer_version(lease: Lease, component: str) -> int:
+    """Return the format version this writer role starts with, under its active admission lease. Any installed
+    Build of the role may write. The caller compares the version with the format its own code writes."""
     try:
         lease.require()
         commitment, release = lease.state.exchange_authorization, lease.state.release
@@ -147,17 +121,14 @@ def writer_version(lease: Lease, component: str, build: str, payload: Path) -> i
         with directory(lease.runtime) as folder:
             value = verify_authorization(folder, commitment, release)
         if component == "arbol":
-            role, version = value["backend"], value["backend"]["writeNote"]
+            version = value["backend"]["writeNote"]
         elif component in ("arbol-trunk/steady", "arbol-trunk/trivial"):
-            role = value["trunks"][component.removeprefix("arbol-trunk/")]
-            version = role["start"]
+            version = value["trunks"][component.removeprefix("arbol-trunk/")]["start"]
         else:
             raise ValueError("Unknown writer role.")
-        if role["build"] != build or payload_digest(payload) != role["payloadSha256"]:
-            raise ValueError("Writer Build or payload differs from authorization.")
         if type(version) is not int:
             raise ValueError("Invalid writer version.")
         lease.require()
         return version
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
-        raise Refusal("maintenance", "The Exchange authorization or selected payload could not be verified.") from None
+        raise Refusal("maintenance", "The Exchange authorization could not be verified.") from None

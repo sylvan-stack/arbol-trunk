@@ -48,9 +48,7 @@ The packaged unit gate no longer stands for the former complete Build qualificat
 
 ## Builds
 
-Since SYL-329 (29 October 2026) a Build runs the top tier only. Its `unit` check runs every case under `trunks/trivial/tests/top/`. The Root Contract suite (`contract-1`) is mid tier, so `trunks/trivial/arbol-build.json` no longer lists it; run `rct-conformance.py --trunk <entry> --root-contract 1` from `arbol-root` when the owner asks. The `live` check, one real message through the installed Claude Driver, is unchanged. The mid tier runs only when the owner asks for a mid-tier run.
-
-Steady's numbered Build runs `package.integrity` and `unit`. The unit gate runs the packaged top-tier cases with the packaged interpreter and refuses an empty selection. The shared installation lifecycle and real Claude message are recorded separately against the same numbered Build for STE-0.13.
+Since 9 December 2026 a Build runs no tests. `scripts/build` of a Trunk runs the static checks (ruff and mypy), packages a Candidate and verifies the package's file manifest. The package still carries the top-tier cases. In a testing task the owner asks for, `"<candidate>/runtime/python/bin/python3.14" -I -B "<candidate>/scripts/check_build.py" unit` runs Trivial's cases and `"<candidate>/runtime/python/bin/python3.14" -I -B "<candidate>/tests/top/test_top_qualification.py"` runs Steady's. The Root Contract suite (`contract-1`) is mid tier, and `rct-conformance.py --trunk <entry> --root-contract 1` from `arbol-root` runs it when the owner asks. `check_build.py live` sends one real message through the installed Claude Driver.
 
 ## Owner-controlled testing and archived examples — SYL-330
 

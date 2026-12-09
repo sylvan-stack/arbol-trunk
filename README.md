@@ -7,33 +7,22 @@ This repository holds Arbol 2's Trunks, each in its own `trunks/<code name>/` fo
 | Package | `@sylvan-stack/arbol-trunk` 1.0.0 |
 | Artifact corpus | `~/Artifacts/arbol-trunk` (GitHub `sylvan-stack/arbol-trunk-artifacts`) |
 
-## Build and check the Trivial Trunk
+## Building and installing
 
-From a clean login shell, after changes have been merged and the readonly checkout updated:
+A Build is one numbered packaging of a Trunk. A **Candidate** is a Build made for testing. The **Installed Build** (the Installation) is the Build in use.
 
 ```sh
-arbol-builds build arbol-trunk/trivial
+trunks/steady/scripts/build                       # prints the Candidate folder
+trunks/steady/scripts/install <candidate-folder>  # makes it the Installed Build
+trunks/steady/scripts/install "$(trunks/steady/scripts/build)"
 arbol-trunk list
 ```
 
-The Build Tool reads `trunks/trivial/arbol-build.json` from `~/repos/sylvan-stack/readonly/arbol-trunk`. Each package carries checksum-pinned CPython 3.14.8, locked binary psycopg, its source and tests, and a file manifest. Its entry runs its own isolated interpreter; it needs no development environment or separately installed PostgreSQL client library.
+`trunks/trivial/scripts/` holds the same two commands for the Trivial Trunk. `build` reads the Trunk's `arbol-build.json`, runs the static checks (ruff and mypy), packages the working tree into `~/Builds/arbol-candidates/arbol-trunk/<code name>/<build>/` and verifies the package's file manifest. Each package carries checksum-pinned CPython 3.14.8, locked binary psycopg, its source and tests, and a file manifest. Its entry runs its own isolated interpreter. A Build runs no tests.
 
-The Build must pass `unit` (the top-tier packaged tests, integrity, imports and metadata) and `live` (one real message through the installed Claude Driver on `test-anthropic` / `haiku`). The complete Root Contract suite is mid tier: since SYL-329 the Build does not run it, and it runs when the owner asks. The live check makes and removes its own temporary home, PostgreSQL server and Root record. PostgreSQL 17's programs must be on the search path. The live check uses the Driver's test state, `~/Library/Application Support/Arbol/drivers/arbol-claude-driver`; an absolute `ARBOL_BUILD_TEST_STATE_DIR` overrides it. Each real qualification consumes tokens, printed in the Build log. A failed check leaves the last working Build selected.
+`install` moves the Candidate to `~/.arbol/installed/arbol-trunk/<code name>/<build>/` and links `~/.arbol/bin/arbol-trunk-<code name>` to its entry. `arbol-trunk [<code name>] [-v <build>] <command>`, a command of the `arbol` repository, runs the installed Trunk that fits the installed database. A Candidate runs from its own folder. Both Trunks use `~/.arbol/runtime/` for admission and pending Exchanges. Steady starts on schema compatibility version 1 from revision 1 and persists phase details starting at revision 4.
 
-See the [Trivial Trunk README](trunks/trivial/README.md) for development and offline checks. The [specification](https://github.com/sylvan-stack/arbol-trunk-artifacts/blob/main/trunks/trivial/specs/00-the-trivial-trunk.md) defines the behavior and Build checks.
-
-## Steady Build
-
-The Build Tool reads `trunks/steady/arbol-build.json` and uses the same
-packager as Trivial. The package gate verifies the numbered entry and its file
-manifest. Release qualification also covers Steady's unit checks, the shared
-installation lifecycle and a real Claude Driver message.
-
-The layout-2 launcher uses `~/.arbol/builds/` and accepts
-`arbol-trunk steady [-v <build>] <command>`. Both Trunks use
-`~/.arbol/runtime/` for admission and pending Exchanges. Steady starts on
-schema compatibility version 1 from revision 1 and persists phase details
-starting at revision 4.
+See the [Trivial Trunk README](trunks/trivial/README.md) for development and offline checks. The [specification](https://github.com/sylvan-stack/arbol-trunk-artifacts/blob/main/trunks/trivial/specs/00-the-trivial-trunk.md) defines the behavior.
 
 ## Sylvan Stack 2
 

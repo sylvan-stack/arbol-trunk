@@ -259,7 +259,7 @@ def installed_postgres(context: Installation, security: str, compatibility: Comp
                          passfile=os.devnull, sslmode="disable", gssencmode="disable", target_session_attrs="any",
                          client_encoding="UTF8", connect_timeout=int(CALL_SECONDS), application_name=NAME,
                          options=f"-csearch_path=public -cstatement_timeout={int(CALL_SECONDS * 1000)}")
-    manifest = migration_manifest(context.home, context.bin_dir)
+    manifest = migration_manifest(context.bin_dir)
     return postgres(info, guard=SchemaGuard(target.name, release_history(manifest), compatibility), lease=lease)
 
 

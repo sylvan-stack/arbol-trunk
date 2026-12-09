@@ -59,6 +59,12 @@ WORKFLOW_INSTRUCTIONS = {
     f"{GROUP}__require_delegation_request": (
         "Start parallel agent work only when the owner requested it or an applicable instruction authorizes delegation."
     ),
+    f"{GROUP}__require_reported_test_bug": "Retain a regression test only for a specific bug the owner found and reported.",
+    f"{GROUP}__limit_unit_diagnostics": (
+        "When using unit tests to diagnose an implementation issue, keep them focused on that issue "
+        "and discard temporary test source after diagnosis."
+    ),
+    f"{GROUP}__exclude_integration_and_mocks": "Keep integration tests and mocks outside implementation Beats.",
 }
 GIT_IDENTITY_INSTRUCTIONS = {
     f"{GIT_IDENTITY_GROUP}__require_owner_identity": (

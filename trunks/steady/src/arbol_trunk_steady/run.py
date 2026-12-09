@@ -16,10 +16,9 @@ from .driver import CapabilityError, CapabilityStopped, Driver, DriverRun, capab
 from .end import End, cancelled, end_of_run, failed, save_end, write_end
 from .errors import Refusal
 from .events import EventsFile
-from .forester_updates import ForesterUpdates
 from .life import SignsOfLife
 from .output import Output as Output
-from .phase_details import ExchangeData, PhaseDetails
+from .phase_details import PhaseDetails
 from .request import run_request, write_request
 from .rows import RowMaker
 from .saver import Saver
@@ -73,18 +72,14 @@ async def run_accepted(prepared: Prepared, connect: Connect, exchange: Exchange,
     details = PhaseDetails(folder.path, folder.exchange, lambda row: saver.add([row]))
     saver.start()
 
-    async def execute(data: ExchangeData) -> End:
+    async def execute() -> End:
         details.enter("execution")
-        return await execution(prepared, exchange, events, maker, saver, search_path, life, data, details)
+        return await execution(prepared, exchange, events, maker, saver, search_path, life, details)
 
     try:
         try:
-            earlier_messages = [
-                item["text"] for item in exchange.history
-                if item.get("type") == "message" and item.get("role") == "user" and isinstance(item.get("text"), str)
-            ]
-            end = await phases.intake(prepared.installation.home, folder.path, exchange.message,
-                                      earlier_messages, details, execute, needs_title=exchange.needs_title)
+            end = await phases.intake(prepared.installation.home, details, execute,
+                                      needs_title=exchange.needs_title)
         except OSError as error:
             life.error = error
             end = folder_failed(error)
@@ -126,7 +121,7 @@ def folder_failed(error: OSError | None) -> End:
 
 
 async def execution(prepared: Prepared, exchange: Exchange, events: EventsFile, maker: RowMaker, saver: Saver,
-                    search_path: str | None, life: SignsOfLife, data: ExchangeData, details: PhaseDetails) -> End:
+                    search_path: str | None, life: SignsOfLife, details: PhaseDetails) -> End:
     """Run the selected Driver once and return the Exchange outcome."""
     if events.error is not None or life.error is not None:
         return folder_failed(events.error or life.error)
@@ -140,7 +135,7 @@ async def execution(prepared: Prepared, exchange: Exchange, events: EventsFile, 
         if any(line.kind == "stop" for line in control.read()):  # read just before the run (RCT-2.7, TRV-0.1)
             return cancelled()
         try:
-            accepts_cue_context = await life.wait(
+            await life.wait(
                 capabilities(launcher, prepared.driver, prepared.handed.route.get("subscription"),
                              prepared.handed.working_folder, prepared.installation.home,
                              lambda: any(line.kind == "stop" for line in control.read()), details.subprocess),
@@ -155,18 +150,10 @@ async def execution(prepared: Prepared, exchange: Exchange, events: EventsFile, 
             return folder_failed(life.error)
         request = run_request(exchange=folder.exchange, chat=exchange.chat, driver=prepared.driver,
                               route=prepared.handed.route, working_folder=prepared.handed.working_folder,
-                              history=exchange.history, message=exchange.message,
-                              cue_context=data.cue_context if accepts_cue_context else None,
-                              system_prompt=data.system_prompt)
+                              history=exchange.history, message=exchange.message)
         request_file = write_request(folder.path, request)
         if any(line.kind == "stop" for line in control.read()):
             return cancelled()
-        forester = ForesterUpdates(prepared.installation.home, exchange.chat)
-
-        def update_hooks() -> None:
-            if counts := forester.refresh():
-                details.record(exchangeUpdates={"foresterHooks": counts})
-
         try:
             run = await life.wait(DriverRun.start(
                 launcher, request_file, prepared.handed.working_folder,
@@ -175,10 +162,9 @@ async def execution(prepared: Prepared, exchange: Exchange, events: EventsFile, 
         except OSError as error:
             return failed("driver_failed", f"The launcher {launcher} could not be started: {error.strerror}.")
         over = await drive(run, events, maker, saver, control, life=life,
-                           on_tool_started=details.tool_started, on_round=update_hooks)
+                           on_tool_started=details.tool_started)
         run.close_control()
         await run.wait()  # the process has ended; this waits for no pipe (gh-119710)
-        update_hooks()
     finally:
         control.close()
     if events.error is not None or life.error is not None:
@@ -206,8 +192,7 @@ class RunOver:
 
 async def drive(run: Driver, events: EventsFile, maker: RowMaker, saver: Saver, control: ControlFile | None = None,
                 clock: Clock = UPTIME, life: SignsOfLife | None = None, *,
-                on_tool_started: Callable[[dict[str, Any]], None] | None = None,
-                on_round: Callable[[], None] | None = None) -> RunOver:
+                on_tool_started: Callable[[dict[str, Any]], None] | None = None) -> RunOver:
     """The rounds of the loop for one run, until the run is over: its Driver's process has ended and its output has
     been read to the end, for at most one second after the process ended (TRV-0, "Stopping the run"). Each round waits
     at most one second for output, appends what arrived, and hands each new `stop` and `answer` line of `control`
@@ -273,8 +258,6 @@ async def drive(run: Driver, events: EventsFile, maker: RowMaker, saver: Saver, 
                     saver.add(maker.take_answer(handed.value))
             elif stopped_at is None:
                 stopped_at = clock.now()
-        if on_round is not None:
-            on_round()
         life.error = life.error or events.error
         life.beat(life.waiting(driver=True))
         idle_at = idle_time()

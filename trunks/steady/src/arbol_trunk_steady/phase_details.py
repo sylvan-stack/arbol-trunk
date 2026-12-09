@@ -19,14 +19,6 @@ type PhaseName = Literal["intake", "planning", "execution", "finalization"]
 
 
 @dataclass
-class ExchangeData:
-    cue_context: str | None = None
-    system_prompt: str | None = None
-    glossary_terms: list[str] | None = None
-    operational_artifacts: list[str] | None = None
-
-
-@dataclass
 class PhaseData:
     started_at: str
     finished_at: str | None = None
@@ -36,7 +28,6 @@ class PhaseData:
 
 class PhaseDetails:
     def __init__(self, folder: Path, exchange: str, save: Callable[[PhaseDetailRow], None]) -> None:
-        self.public = ExchangeData()
         self.private: dict[PhaseName, PhaseData] = {}
         self.current: PhaseName | None = None
         self.path = folder / JOURNAL
@@ -57,20 +48,6 @@ class PhaseDetails:
             data.finished_at = iso()
             self.record(finishedAt=data.finished_at)
             self.current = None
-
-    def intake_output(self, data: ExchangeData) -> None:
-        self.private["intake"].values["systemPrompt"] = data.system_prompt
-        self.public.cue_context = data.cue_context
-        self.public.system_prompt = data.system_prompt
-        self.record(privatePhase={"systemPrompt": data.system_prompt},
-                    publicExchange={"cueContext": data.cue_context, "systemPrompt": data.system_prompt})
-        findings = {}
-        if data.glossary_terms is not None:
-            findings["glossaryTerms"] = data.glossary_terms
-        if data.operational_artifacts:
-            findings["operationalArtifacts"] = data.operational_artifacts
-        if findings:
-            self.record(exchangeUpdates=findings)
 
     def subprocess(self, argv: list[str], cwd: str, *, standard_input: Any = None,
                    parameters: dict[str, Any] | None = None) -> None:

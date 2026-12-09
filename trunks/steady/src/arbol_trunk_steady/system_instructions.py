@@ -161,9 +161,12 @@ GIT_IDENTITY_INSTRUCTIONS = {
     ),
 }
 FLAG_KEY = re.compile(r"[a-z][a-zA-Z0-9_-]{0,63}")
+FORESTER_GROUP_OVERRIDE = "agent_policy__forester__group_override"
+RUN_FORESTER = "agent_policy__forester__run"
 
 
-def flag_values(home: Path) -> dict[str, bool]:
+def flag_profile(home: Path) -> dict[str, dict[str, object]]:
+    """The entries of the local flag profile, or none when it is missing or malformed."""
     path = installation_root(home) / "appconfig" / "Arbol:Local:Features.json"
     try:
         profile = json.loads(path.read_bytes())
@@ -176,11 +179,29 @@ def flag_values(home: Path) -> dict[str, bool]:
         for key, entry in profile.items()
     ):
         return {}
-    return {key: entry["enabled"] for key, entry in profile.items()}
+    return profile
+
+
+def checked_at_action(profile: dict[str, dict[str, object]]) -> set[str]:
+    """The Git identity rules set to Check, which Forester checks at the action (FOR-2.13).
+
+    Check is a saved individual state, so a group override leaves none. With Run Forester
+    Off nothing is checked and the rule is sent as in On.
+    """
+    forester = profile.get(FORESTER_GROUP_OVERRIDE) or profile.get(RUN_FORESTER) or {"enabled": True}
+    if f"{GIT_IDENTITY_GROUP}__group_override" in profile or not forester["enabled"]:
+        return set()
+    return {
+        key
+        for key in GIT_IDENTITY_INSTRUCTIONS
+        if key in profile and profile[key]["enabled"] and profile[key].get("delivery") == "on_violation"
+    }
 
 
 def assemble(home: Path, glossary: str | None = None) -> str | None:
-    flags = flag_values(home)
+    profile = flag_profile(home)
+    flags = {key: entry["enabled"] for key, entry in profile.items()}
+    checked = checked_at_action(profile)
     # Workflow and Git guidance applied before these switches were introduced.
     enabled = [
         instruction
@@ -190,7 +211,7 @@ def assemble(home: Path, glossary: str | None = None) -> str | None:
             (GIT_IDENTITY_GROUP, True, GIT_IDENTITY_INSTRUCTIONS),
         )
         for key, instruction in instructions.items()
-        if flags.get(f"{group}__group_override", flags.get(key, fallback))
+        if key not in checked and flags.get(f"{group}__group_override", flags.get(key, fallback))
     ]
     instructions = "\n\n".join(["## System Instructions", *enabled]) if enabled else None
     return with_glossary(instructions, glossary)

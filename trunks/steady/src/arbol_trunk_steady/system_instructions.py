@@ -124,6 +124,27 @@ WORKFLOW_INSTRUCTIONS = {
         "Scope each Mycel ingest or embedding invocation to one repository with --repo <name>, "
         "regardless of the command's duration."
     ),
+    f"{GROUP}__sync_design_system": (
+        "When a change affects observable Arbol UI or UX, update the maintained arbol-design-system reference "
+        "in the same task and follow its synchronization workflow."
+    ),
+    f"{GROUP}__check_publication_privacy": (
+        "Before a push or other publication the owner authorized, check what it would publish for credentials, "
+        "real account data, other people, employer or client context, and server access details. "
+        "Keep private work material out of public corpora."
+    ),
+    f"{GROUP}__redact_production_logs": (
+        "When a report includes production log evidence, redact guest names, phone numbers, email addresses, "
+        "comments and other personal details. Include only the records the diagnosis needs."
+    ),
+    f"{GROUP}__queue_pr_findings": (
+        "When reviewing a pull request, keep verified findings and their drafted comments in the review queue "
+        "for the human reviewer, who decides what is posted."
+    ),
+    f"{GROUP}__pause_at_application_review": (
+        "When preparing a job application, stop at the final review screen and leave the draft "
+        "for the owner to review and submit."
+    ),
 }
 GIT_IDENTITY_INSTRUCTIONS = {
     f"{GIT_IDENTITY_GROUP}__require_owner_identity": (

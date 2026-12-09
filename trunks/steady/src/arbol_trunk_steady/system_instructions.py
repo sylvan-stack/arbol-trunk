@@ -74,6 +74,20 @@ WORKFLOW_INSTRUCTIONS = {
     f"{GROUP}__require_rerun_approval": (
         "Get fresh approval before repeating a test run when the component requires per-run consent."
     ),
+    f"{GROUP}__require_applicable_runbooks": (
+        "Consult and follow the applicable local skill or runbook before using the workflow or tool it covers. "
+        "Read the operation guide or tool manual that the skill names."
+    ),
+    f"{GROUP}__require_prescribed_tool": (
+        "Use the tool prescribed by the project or workflow. For Cloudflare, use the cf CLI unless the project "
+        "has a Wrangler configuration file. Keep Wrangler for development, builds, and deployment in that project."
+    ),
+    f"{GROUP}__require_workflow_opt_in": (
+        "Start opt-in workflows only when the owner explicitly activates them. "
+        "For Nex Colab, (use colab), /use-colab, and $use-colab select map use for the current work. "
+        "/colab or $colab starts an exchange or showup. "
+        "/learn or $learn starts learn mode for the whole session until the owner ends it."
+    ),
 }
 GIT_IDENTITY_INSTRUCTIONS = {
     f"{GIT_IDENTITY_GROUP}__require_owner_identity": (
